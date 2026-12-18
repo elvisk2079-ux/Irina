@@ -107,21 +107,39 @@ footer{text-align:center;color:#9aa39e;font-size:12px;padding:20px}
 .rh{font-weight:700;margin-bottom:6px}.rh b{font-family:Georgia,serif;font-size:20px}
 .rline{cursor:pointer;padding:3px 0;font-size:16px}.rline b{color:var(--sage-d)}
 .rru{color:var(--muted);font-size:13px}.rnote{font-size:15px;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:12px 0 0}
+
+/* tracker */
+.sticky .row{gap:8px}
+.edots{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px 0}
+.edots::-webkit-scrollbar{display:none}
+.edots a{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font:700 12px/1 -apple-system,Arial,sans-serif;color:var(--muted);background:#fff;border:2px solid var(--line)}
+.edots a.part{border-color:var(--sage);color:var(--sage-d)}
+.edots a.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.edots a.mid{background:var(--gold);border-color:var(--gold);color:#fff}
+.sticky .pbar{max-width:720px;margin:6px auto 0}
+.wtrack{max-width:720px;margin:14px auto 0;padding:0 12px}
+.wtrack .box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 10px;box-shadow:0 6px 18px rgba(60,50,30,.05)}
+.wtrack .wh{display:flex;align-items:center;justify-content:space-between;font-family:Georgia,serif;font-size:19px;color:#1f2f3f;margin-bottom:8px}
+.wtrack .wh span{font:700 14px/1 -apple-system,Arial,sans-serif;color:var(--sage-d)}
+.wlist{display:grid;grid-template-columns:1fr;gap:2px 16px}
+@media (min-width:600px){.wlist{grid-template-columns:1fr 1fr}}
+.wi{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.wi .wd{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid #d6d1c4;background:#fff;display:grid;place-items:center;font:700 11px/1 -apple-system,Arial,sans-serif;color:#fff;transition:all .3s}
+.wi.on .wd{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 4px var(--ok-l)}
+.wi .we{font-weight:700;color:#1f2f3f}
+.wi .wr{color:var(--muted);margin-left:auto;text-align:right}
+.wtrack .wreset{font-size:12px;color:var(--muted);background:none;border:none;padding:6px 0 0;text-decoration:underline}
 </style>
 </head>
 <body>
 
 <header class="hero">
-  <span class="tag">Irina · B1/B1+</span>
   <h1>some / any</h1>
-  <div class="sub">Правило и 7 упражнений: когда говорим <b>some</b>, а когда <b>any</b>.<br>Сначала прочитай правило, потом листай вниз 👇</div>
 </header>
 
-<div class="sticky"><div class="row">
-  <span>Прогресс</span><div class="pbar"><div id="pfill"></div></div><span class="score" id="pscore">0 / 0</span>
-</div></div>
+<div class="sticky"><div class="row" style="max-width:720px;margin:auto"><div class="edots" id="edots"></div><span class="score" id="pscore">0 / 0</span></div><div class="pbar"><div id="pfill"></div></div></div>
 
-<nav class="toc" id="toc"></nav>
+<div class="wtrack" id="wtrack"></div>
 
 <main id="main"></main>
 
@@ -149,13 +167,13 @@ const SCORE={tasks:new Map()};
 function regTask(key){if(!SCORE.tasks.has(key))SCORE.tasks.set(key,null);updScore();}
 function unregPrefix(p){for(const k of [...SCORE.tasks.keys()])if(k.startsWith(p))SCORE.tasks.delete(k);updScore();}
 function setTask(key,ok){if(SCORE.tasks.get(key)===null){SCORE.tasks.set(key,!!ok);updScore();}}
-function updScore(){let tot=0,done=0,ok=0;SCORE.tasks.forEach(v=>{tot++;if(v!==null){done++;if(v)ok++;}});$('#pscore').textContent=ok+' / '+tot;$('#pfill').style.width=(tot?done/tot*100:0)+'%';document.querySelectorAll('[data-exscore]').forEach(s=>{const p=s.dataset.exscore;let t=0,o=0,d=0;SCORE.tasks.forEach((v,k)=>{if(k.startsWith(p+':')){t++;if(v!==null)d++;if(v)o++;}});s.textContent=t?`✔ ${o} из ${t}`+(d===t?' — готово!':''):'';});const f=$('#finalBox');if(f)renderFinal();}
+function updScore(){let tot=0,done=0,ok=0;SCORE.tasks.forEach(v=>{tot++;if(v!==null){done++;if(v)ok++;}});$('#pscore').textContent=ok+' / '+tot;$('#pfill').style.width=(tot?done/tot*100:0)+'%';document.querySelectorAll('[data-exscore]').forEach(s=>{const p=s.dataset.exscore;let t=0,o=0,d=0;SCORE.tasks.forEach((v,k)=>{if(k.startsWith(p+':')){t++;if(v!==null)d++;if(v)o++;}});s.textContent=t?`✔ ${o} из ${t}`+(d===t?' — готово!':''):'';});const f=$('#finalBox');if(f)renderFinal();if(typeof updDots==='function')updDots();}
 
 /* section builder */
 let N=0;const TOC=[];
 function section(id,title,instr,builder,opts={}){N++;const sec=el('section',{class:'ex',id:id});const body=el('div');
   const h=el('h2',{},el('span',{class:'n'},String(N)),el('span',{},title));
-  sec.append(h,el('div',{class:'instr',html:instr}),el('div',{class:'exscore','data-exscore':id}),body);
+  sec.append(h,(opts.rule||/<b>/.test(instr))?el('div',{class:'instr',html:instr}):'',el('div',{class:'exscore','data-exscore':id}),body);
   const build=()=>{unregPrefix(id+':');body.innerHTML='';builder(body,id);};
   build();
   if(!opts.noRedo)sec.append(el('div',{class:'btns'},el('button',{class:'sm ghost',type:'button',onclick:build},'🔄 Новый набор / заново')));
@@ -166,10 +184,10 @@ function mcList(body,id,items){ // items: {prompt(html|node), options[], answer,
   items.forEach((it,i)=>{const key=id+':'+i;regTask(key);
     const q=el('div',{class:'q'});q.append(el('div',{class:'qn'},(i+1)+'.'));
     const p=el('div',{class:'prompt'});if(typeof it.prompt==='string')p.innerHTML=it.prompt;else p.append(it.prompt);q.append(p);
-    const opts=el('div',{class:'opts'+(it.one?' one':'')});const fb=el('div');
+    const opts=el('div',{class:'opts'+(it.one?' one':'')});const fb=el('div');const ptxt=p.textContent;
     shuffle(it.options).forEach(o=>{const b=el('button',{type:'button'},o);b.onclick=()=>{
       const right=o===it.answer;setTask(key,right);
-      if(right){opts.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===it.answer)x.classList.add('ok');});if(it.after){fb.className='fb ok';fb.innerHTML=it.after;}if(it.onRight)it.onRight(p);}
+      if(right){if(SCORE.tasks.get(key)===true)markText(ptxt+' '+it.answer);opts.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===it.answer)x.classList.add('ok');});if(it.after){fb.className='fb ok';fb.innerHTML=it.after;}if(it.onRight)it.onRight(p);}
       else{b.classList.add('bad');b.disabled=true;}
     };opts.append(b);});
     q.append(opts,fb);body.append(q);});
@@ -183,7 +201,7 @@ function typeList(body,id,items){ // items: {prompt html, answers[], hint, model
     const inp=el('input',{type:'text',autocapitalize:'off',autocomplete:'off',autocorrect:'off',spellcheck:'false',placeholder:'Напиши по-английски'});
     const fb=el('div');let tries=0;
     const check=()=>{if(!inp.value.trim())return;tries++;
-      if(match(inp.value,it.answers)){inp.className='ok';inp.disabled=true;setTask(key,tries===1);fb.className='fb ok';fb.innerHTML='Верно! '+(it.model?'<b>'+it.model+'</b>':'');btn.disabled=true;if(it.say)say(it.say);}
+      if(match(inp.value,it.answers)){inp.className='ok';inp.disabled=true;setTask(key,tries===1);if(tries===1)markText((it.model||'')+' '+it.answers[0]);fb.className='fb ok';fb.innerHTML='Верно! '+(it.model?'<b>'+it.model+'</b>':'');btn.disabled=true;if(it.say)say(it.say);}
       else{inp.className='bad';fb.className='fb bad';fb.textContent='Пока не так. Попробуй ещё или возьми подсказку.';}};
     inp.addEventListener('keydown',e=>{if(e.key==='Enter')check();});
     const btn=el('button',{class:'pri',type:'button',onclick:check},'OK');
@@ -312,11 +330,24 @@ section('tr','Переведи предложение','Переведи на а
   sample(TR,6).forEach(([ru,ans],i)=>{const key=id+':'+i;regTask(key);const q=el('div',{class:'q'});q.append(el('div',{class:'qn'},(i+1)+'.'),el('div',{class:'prompt',html:'<b>'+ru+'</b>'}));
     const ta=el('textarea',{autocapitalize:'sentences',spellcheck:'false',placeholder:'Your translation…'});const fb=el('div');const extra=el('div',{class:'btns'});
     const chk=el('button',{class:'pri sm',type:'button',onclick:()=>{if(!ta.value.trim())return;extra.innerHTML='';
-      if(match(ta.value,ans)){ta.className='ok';setTask(key,true);fb.className='fb ok';fb.innerHTML='✔ Отлично! '+ans[0];say(ans[0]);}
+      if(match(ta.value,ans)){ta.className='ok';setTask(key,true);markText(ans[0]);fb.className='fb ok';fb.innerHTML='✔ Отлично! '+ans[0];say(ans[0]);}
       else{ta.className='bad';fb.className='fb bad';fb.innerHTML='Образец: <b>'+ans[0]+'</b>';extra.append(el('button',{class:'sm',type:'button',onclick:()=>{setTask(key,true);ta.className='ok';fb.className='fb ok';fb.innerHTML='Засчитано ✔ Образец: '+ans[0];extra.innerHTML='';}},'✔ Засчитать — смысл тот же'),sayBtn(ans[0],'🔊 Образец'));}}},'Проверить');
     q.append(ta,el('div',{class:'btns'},chk),fb,extra);body.append(q);});
 });
 
+
+const WT=[{en:"some",ru:"немного, несколько (✚ и ☕)",re:/\bsome\b/i},{en:"any",ru:"нисколько, какие-нибудь (✖ и ?)",re:/\bany\b/i}];
+
+/* ============ TRACKERS ============ */
+const WT_KEY='irina-someany-words';
+let WHITS={};try{WHITS=JSON.parse(localStorage.getItem(WT_KEY)||'{}')}catch(e){}
+function markText(t){if(!t)return;let ch=false;WT.forEach(w=>{if(w.re.test(t)){WHITS[w.en]=(WHITS[w.en]||0)+1;ch=true;}});if(ch){try{localStorage.setItem(WT_KEY,JSON.stringify(WHITS))}catch(e){}renderWT();}}
+function renderWT(){const box=$('#wtrack');if(!box)return;const on=WT.filter(w=>WHITS[w.en]).length;
+  box.innerHTML='';const list=el('div',{class:'wlist'});
+  WT.forEach(w=>{const n=WHITS[w.en]||0;list.append(el('div',{class:'wi'+(n?' on':'')},el('span',{class:'wd'},n?(n>9?'9+':String(n)):''),el('span',{class:'we'},w.en),el('span',{class:'wr'},w.ru)));});
+  box.append(el('div',{class:'box'},el('div',{class:'wh'},'Трекер слов',el('span',{},'✔ '+on+' / '+WT.length)),list,el('button',{class:'wreset',type:'button',onclick:()=>{WHITS={};try{localStorage.removeItem(WT_KEY)}catch(e){}renderWT();}},'сбросить')));}
+function updDots(){TOC.forEach(([id])=>{const a=document.getElementById('dot-'+id);if(!a)return;let t=0,o=0,d=0;SCORE.tasks.forEach((v,k)=>{if(k.startsWith(id+':')){t++;if(v!==null)d++;if(v)o++;}});
+  a.className=(t&&d===t)?(o/t>=.7?'ok':'mid'):(d>0?'part':'');});}
 
 /* ============ FINAL ============ */
 function renderFinal(){let tot=0,ok=0,done=0;SCORE.tasks.forEach(v=>{tot++;if(v!==null)done++;if(v)ok++;});const pct=tot?Math.round(ok/tot*100):0;
@@ -325,7 +356,8 @@ function renderFinal(){let tot=0,ok=0,done=0;SCORE.tasks.forEach(v=>{tot++;if(v!
 (function(){N++;const sec=el('section',{class:'ex final',id:'final'},el('h2',{style:'justify-content:center'},'Итог'),el('div',{id:'finalBox'}),el('div',{class:'btns',style:'justify-content:center'},el('button',{class:'pri',type:'button',onclick:()=>{location.reload()}},'🔄 Пройти всё заново')));$('#main').append(sec);TOC.push(['final','Итог']);renderFinal();})();
 
 /* TOC */
-TOC.forEach(([id,t],i)=>$('#toc').append(el('a',{href:'#'+id},(i+1)+'. '+t)));
+TOC.forEach(([id,t],i)=>$('#edots').append(el('a',{href:'#'+id,id:'dot-'+id,title:t},id==='final'?'★':String(i+1))));
+renderWT();updDots();
 updScore();
 </script>
 </body>
