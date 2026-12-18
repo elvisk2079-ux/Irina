@@ -2,6 +2,7 @@
 
 Интерактивные упражнения к урокам Ирины (GitHub Pages).
 
+- [I want to… — глагол + to](verb-to/)
 - [Lesson 18.12.26](18.12.26/)
 - [some / any — правило и упражнения](some-any/)
 - [George Wimbash — для Лизы](george-wimbash/)
